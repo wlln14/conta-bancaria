@@ -40,7 +40,8 @@ public class SecurityConfig {
                                 "/auth/**",
                                 "/swagger-ui/**",
                                 "/v3/api-docs/**",
-                                "/uploads/**"
+                                "/uploads/**",
+                                "/h2-console/**"
                         ).permitAll()
 
                         .requestMatchers(HttpMethod.POST, "/usuarios").hasAnyRole("ADMIN")
