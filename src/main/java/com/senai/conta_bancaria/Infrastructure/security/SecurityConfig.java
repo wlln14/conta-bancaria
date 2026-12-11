@@ -27,14 +27,23 @@ public class SecurityConfig {
     private final JwtAuthenticationFilter jwtAuthenticationFilter;
     private final JwtAuthEntryPoint jwtAuthEntryPoint;
 
+
     @Bean
     SecurityFilterChain filterChain(HttpSecurity http) throws Exception {
         http
                 .cors(cors -> cors.configurationSource(corsConfigurationSource()))
-                .csrf(
-                        AbstractHttpConfigurer::disable)
 
-                .exceptionHandling(ex -> ex.authenticationEntryPoint(jwtAuthEntryPoint))
+                .csrf(AbstractHttpConfigurer::disable)
+
+                // Permitir que o H2 Console utilize seus próprios frames
+                .headers(headers ->
+                        headers.frameOptions(frame -> frame.sameOrigin())
+                )
+
+                .exceptionHandling(ex ->
+                        ex.authenticationEntryPoint(jwtAuthEntryPoint)
+                )
+
                 .authorizeHttpRequests(auth -> auth
                         .requestMatchers(
                                 "/auth/**",
@@ -44,25 +53,30 @@ public class SecurityConfig {
                                 "/h2-console/**"
                         ).permitAll()
 
-                        .requestMatchers(HttpMethod.POST, "/usuarios").hasAnyRole("ADMIN")
-                        .requestMatchers(HttpMethod.GET, "/usuarios/*").hasAnyRole("ADMIN")
-                        .requestMatchers(HttpMethod.PUT, "/usuarios/*").hasAnyRole("ADMIN")
-                        .requestMatchers(HttpMethod.DELETE, "/usuarios/*").hasAnyRole("ADMIN")
+                        .requestMatchers(HttpMethod.POST, "/usuarios").hasRole("ADMIN")
+                        .requestMatchers(HttpMethod.GET, "/usuarios/*").hasRole("ADMIN")
+                        .requestMatchers(HttpMethod.PUT, "/usuarios/*").hasRole("ADMIN")
+                        .requestMatchers(HttpMethod.DELETE, "/usuarios/*").hasRole("ADMIN")
 
-                        .requestMatchers(HttpMethod.POST, "/contas/*").hasAnyRole("ADMIN")
-                        .requestMatchers(HttpMethod.GET, "/contas/*").hasAnyRole("ADMIN")
-                        .requestMatchers(HttpMethod.PUT, "/contas/*").hasAnyRole("ADMIN")
-                        .requestMatchers(HttpMethod.DELETE, "/contas/*").hasAnyRole("ADMIN")
+                        .requestMatchers(HttpMethod.POST, "/contas/*").hasRole("ADMIN")
+                        .requestMatchers(HttpMethod.GET, "/contas/*").hasRole("ADMIN")
+                        .requestMatchers(HttpMethod.PUT, "/contas/*").hasRole("ADMIN")
+                        .requestMatchers(HttpMethod.DELETE, "/contas/*").hasRole("ADMIN")
 
+                        .requestMatchers(HttpMethod.GET, "/auth/me")
+                        .hasAnyRole("USUARIO", "ADMIN")
 
-                        .requestMatchers(HttpMethod.GET, "/auth/me").hasAnyRole("USUARIO","ADMIN")
-
-                        .requestMatchers(HttpMethod.GET, "/uploads/*").hasAnyRole("USUARIO","ADMIN")
-
+                        .requestMatchers(HttpMethod.GET, "/uploads/*")
+                        .hasAnyRole("USUARIO", "ADMIN")
 
                         .anyRequest().authenticated()
                 )
-                .addFilterBefore(jwtAuthenticationFilter, UsernamePasswordAuthenticationFilter.class)
+
+                .addFilterBefore(
+                        jwtAuthenticationFilter,
+                        UsernamePasswordAuthenticationFilter.class
+                )
+
                 .userDetailsService(usuarioDetailsService);
 
         return http.build();
